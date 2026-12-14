@@ -125,66 +125,156 @@ function create_s_orbital_cloud(radius) {
 }
 
 
-
-function create_p_orbital(total_len, axis = 'x') {
-
-    const width = Math.sqrt(total_len) * 1.8;
-    const len = total_len - width
-//len * 0.4 - 10//len * 0.4 
-    const beta = Math.acos(width/len)
-    const alpha = 2 * Math.PI - 2 * beta
-    const height = width * Math.sin(beta);
-    const line_length = Math.cos(Math.PI/2 - beta) * len;
-    
-    const arc_raw_1 = new THREE.ArcCurve(-len, 0, width,beta,  Math.PI * 2 - beta); 
-    let points_rotated = [];
-    if(axis == 'x') {
-        for(let point of arc_raw_1.getPoints(64)) {
-            points_rotated.push(new THREE.Vector3(point.x, point.y, 0));
+function create_p_orbital(total_len, axis='x') {
+    const steps = 360
+    let points = []
+    for(let i = 0; i <= steps; i ++) {
+        const angle = (i/steps) * Math.PI * 2
+        const r = total_len * Math.cos(2*angle)
+        const x_len = total_len * Math.cos(angle)
+        const y_len = total_len * Math.cos(angle) * Math.sin(angle) 
+        let point;
+        if(axis == 'x') {
+            point = new THREE.Vector3(x_len,y_len,0);
+        }else if (axis == 'y') {
+            point = new THREE.Vector3(y_len,0, x_len);
+        }else if (axis == 'z') {
+            point = new THREE.Vector3(0,x_len,y_len);
         }
-    }
-    else if(axis =='z'){
-        for(let point of arc_raw_1.getPoints(64)) {
-            points_rotated.push(new THREE.Vector3(point.y, 0, point.x));
-        }
-    }
-    else {
-        for(let point of arc_raw_1.getPoints(64)) {
-            points_rotated.push(new THREE.Vector3(0, point.x, point.y))
-        }
+        points.push(point)
     }
 
-    const arc_raw_2 = new THREE.ArcCurve(len, 0, width, Math.PI + beta, Math.PI - beta)
-    let points_rotated_2 = [];
-    if(axis == 'x') {
-        for(let point of arc_raw_2.getPoints(64).reverse()) {
-            points_rotated_2.push(new THREE.Vector3(point.x, point.y, 0));
-        }
-    }
-    else if(axis =='z'){
-        for(let point of arc_raw_2.getPoints(64).reverse()) {
-            points_rotated_2.push(new THREE.Vector3(point.y, 0, point.x));
-        }
-    }
-    else {
-        for(let point of arc_raw_2.getPoints(64).reverse()) {
-            points_rotated_2.push(new THREE.Vector3(0, point.x, point.y))
-        }
-    }
-    const line1 = new THREE.LineCurve3(points_rotated[points_rotated.length - 1], points_rotated_2[0])
-    const line2 = new THREE.LineCurve3(points_rotated_2[points_rotated_2.length-1], points_rotated[0])
-    const points_all = points_rotated.concat(line1.getPoints(100)).concat(points_rotated_2).concat(line2.getPoints(100))
-    const curve = new THREE.CatmullRomCurve3(points_all)
+    const curve = new THREE.CatmullRomCurve3(points, true);
+    const curve_points = curve.getSpacedPoints(100*total_len)
+    const geometry = new LineGeometry().setFromPoints(curve_points);
     const orbital_mat = new LineMaterial({ color: orbital_color, linewidth: orbital_width});
-    const curve_points = curve.getSpacedPoints(100*len)
+    const orbital = new Line2(geometry, orbital_mat);
+    scene.add(orbital);
+    
+    return [curve_points, 0.02/total_len,orbital];
+}
+// function create_p_orbital_alt(total_len, axis = 'x') {
+
+//     const width = Math.sqrt(total_len) * 1.8;
+//     const len = total_len - width
+// //len * 0.4 - 10//len * 0.4 
+//     const beta = Math.acos(width/len)
+//     const alpha = 2 * Math.PI - 2 * beta
+//     const height = width * Math.sin(beta);
+//     const line_length = Math.cos(Math.PI/2 - beta) * len;
+    
+//     const arc_raw_1 = new THREE.ArcCurve(-len, 0, width,beta,  Math.PI * 2 - beta); 
+//     let points_rotated = [];
+//     if(axis == 'x') {
+//         for(let point of arc_raw_1.getPoints(64)) {
+//             points_rotated.push(new THREE.Vector3(point.x, point.y, 0));
+//         }
+//     }
+//     else if(axis =='z'){
+//         for(let point of arc_raw_1.getPoints(64)) {
+//             points_rotated.push(new THREE.Vector3(point.y, 0, point.x));
+//         }
+//     }
+//     else {
+//         for(let point of arc_raw_1.getPoints(64)) {
+//             points_rotated.push(new THREE.Vector3(0, point.x, point.y))
+//         }
+//     }
+
+//     const arc_raw_2 = new THREE.ArcCurve(len, 0, width, Math.PI + beta, Math.PI - beta)
+//     let points_rotated_2 = [];
+//     if(axis == 'x') {
+//         for(let point of arc_raw_2.getPoints(64).reverse()) {
+//             points_rotated_2.push(new THREE.Vector3(point.x, point.y, 0));
+//         }
+//     }
+//     else if(axis =='z'){
+//         for(let point of arc_raw_2.getPoints(64).reverse()) {
+//             points_rotated_2.push(new THREE.Vector3(point.y, 0, point.x));
+//         }
+//     }
+//     else {
+//         for(let point of arc_raw_2.getPoints(64).reverse()) {
+//             points_rotated_2.push(new THREE.Vector3(0, point.x, point.y))
+//         }
+//     }
+//     const line1 = new THREE.LineCurve3(points_rotated[points_rotated.length - 1], points_rotated_2[0])
+//     const line2 = new THREE.LineCurve3(points_rotated_2[points_rotated_2.length-1], points_rotated[0])
+//     const points_all = points_rotated.concat(line1.getPoints(100)).concat(points_rotated_2).concat(line2.getPoints(100))
+//     const curve = new THREE.CatmullRomCurve3(points_all)
+//     const orbital_mat = new LineMaterial({ color: orbital_color, linewidth: orbital_width});
+//     const curve_points = curve.getSpacedPoints(100*len)
+//     const geometry = new LineGeometry().setFromPoints(curve_points);
+//     const orbital = new Line2(geometry, orbital_mat);
+//     scene.add(orbital);
+    
+//     return [curve_points, 0.02/len,orbital];
+// }
+
+
+function create_d_orbital(total_len, axis = 'xy') {
+    let points = [];
+    const steps = 360;
+    let speed;
+    if (axis != 'z2') {
+        speed = 0.01/total_len
+    for(let i = 0;i<=steps;i++) {
+        const angle = (i/steps) * Math.PI * 2
+        const r = total_len * Math.sin(2*angle)
+        const x = r*Math.cos(angle)
+        const y = r * Math.sin(angle)
+        let point;
+        if(axis == 'xy') {
+            point = new THREE.Vector3(x,0,y);
+        }else if (axis == 'yz') {
+            point = new THREE.Vector3(0,y,x);
+        }else if (axis == 'xz') {
+            point = new THREE.Vector3(x,y,0)
+        }else if (axis == 'x2-y2') {
+            point = new THREE.Vector3(x,0,y).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/4)
+        }
+        points.push(point)
+    }}
+    else if (axis == 'z2') {
+        speed = 0.02/total_len
+        const width = Math.sqrt(total_len) * 1.8;
+        const len = total_len - width
+        const beta = Math.acos(width/len)
+        let points1 = [];
+        let points2 = [];
+        const arc_raw_1 = new THREE.ArcCurve(-len, 0, width,beta,  Math.PI * 2 - beta);
+        for(let point of arc_raw_1.getPoints(64)) {
+            points1.push(new THREE.Vector3(point.y, point.x, 0));
+        }
+        const arc_raw_2 = new THREE.ArcCurve(len, 0, width, Math.PI + beta, Math.PI - beta)
+        for(let point of arc_raw_2.getPoints(64).reverse()) {
+            points2.push(new THREE.Vector3(point.y, point.x, 0));
+        }
+        const line1 = new THREE.LineCurve3(points1[points1.length - 1], new THREE.Vector3(0,0,0))
+        const line2 = new THREE.LineCurve3(new THREE.Vector3(0,0,0),points2[0])
+        const line3 = new THREE.LineCurve3(points2[points2.length-1], new THREE.Vector3(0,0,0))
+        const line4 = new THREE.LineCurve3(new THREE.Vector3(0,0,0),points1[0])
+        const curve_raw = new THREE.ArcCurve(0,0,total_len/2);
+        const points_number = 32 * total_len  
+        let cycrle_points = []
+        for(let point of curve_raw.getPoints(points_number)) {
+            cycrle_points.push(new THREE.Vector3(point.x, 0, point.y));
+        }
+
+        points= points1.concat(line1.getPoints(100)).concat(cycrle_points).concat(line2.getPoints(100)).concat(points2).concat(line3.getPoints(100)).concat(line4.getPoints(100))
+
+    }
+        
+   
+    const curve = new THREE.CatmullRomCurve3(points)
+    const orbital_mat = new LineMaterial({ color: orbital_color, linewidth: orbital_width});
+    const curve_points = curve.getSpacedPoints(100*total_len)
     const geometry = new LineGeometry().setFromPoints(curve_points);
     const orbital = new Line2(geometry, orbital_mat);
     scene.add(orbital);
     
-    return [curve_points, 0.02/len,orbital];
+    return [curve_points,speed,orbital];   
 }
-
-
 
 
 function arrange_particles(protons, neutrons) {
@@ -256,22 +346,30 @@ properties_wraper.addEventListener('click', (event) => {
         selected_orbital = orbital_name.slice(0,2)
         orientation_selection_menu.innerHTML = ''
         orientation_selection_menu.add(new Option('all','all'))
+        const orbital_type = orbital_name[1]
         if (orbital_name[1] == 's' || orbital_name.slice(2) == '1') {
             orientation_selection_menu.classList.add('hidden')
         }else{
             orientation_selection_menu.classList.remove('hidden')
-            
-                orientation_selection_menu.add(new Option('x', 'x'));
-            if (parseInt(orbital_name.slice(2)) >= 2) {
-                orientation_selection_menu.add(new Option('y', 'y'));
-            }if (parseInt(orbital_name.slice(2))>=3) {
-                orientation_selection_menu.add(new Option('z', 'z'));
+            if(orbital_type == 'p') {
+                    orientation_selection_menu.add(new Option('x', 'x'));
+                if (parseInt(orbital_name.slice(2)) >= 2) {
+                    orientation_selection_menu.add(new Option('y', 'y'));
+                }if (parseInt(orbital_name.slice(2))>=3) {
+                    orientation_selection_menu.add(new Option('z', 'z'));
+                }
             }
-            if (orbital_name[1] == 'd' || orbital_name[1] == 'f') {
-                if (parseInt(orbital_name[2])>=4) {
-                    orientation_selection_menu.add(new Option('u','u'))
-                }if (parseInt(orbital_name[2]) >= 5) {
-                    orientation_selection_menu.add(new Option('w','w'))
+            else if (orbital_type == 'd') {
+                    orientation_selection_menu.add(new Option('xy', 'xy'))
+                if (parseInt(orbital_name.slice(2)) >= 2) {
+                    orientation_selection_menu.add(new Option('yz', 'yz'));
+                }if (parseInt(orbital_name.slice(2))>=3) {
+                    orientation_selection_menu.add(new Option('xz', 'xz'));
+                }
+                if (parseInt(orbital_name.slice(2,orbital_name.length))>=4) {
+                    orientation_selection_menu.add(new Option('x2-y2','x2-y2'))
+                }if (parseInt(orbital_name.slice(2,orbital_name.length)) >= 5) {
+                    orientation_selection_menu.add(new Option('z2','z2'))
                 }
             }
             
@@ -401,6 +499,10 @@ function render_el(number) {
             size = parseInt(orb[0]) * 10 + n*0.25 + 3
             orientations = ['x','y','z']
             create_orbital = (size,orientation) => create_p_orbital(size,orientation);
+        } else if (orb[1] == 'd') {
+            size = parseInt(orb[0]) * 10 + n * 0.25 + 5;
+            orientations = ['xy', 'yz', 'xz', 'x2-y2', 'z2'];
+            create_orbital = (size, orientation) => create_d_orbital(size, orientation);
         }
         for (const orient of orientations) {
             if (electrons_to_add == 0) break;
