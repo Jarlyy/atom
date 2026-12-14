@@ -116,6 +116,13 @@ function create_s_orbital(radius = 2, axis = 'y') {
     points_rotated = curve.getSpacedPoints(100*radius)
     return [points_rotated, speed, orbital];
 }
+function create_s_orbital_cloud(radius) {
+    const mat = new THREE.MeshBasicMaterial({color:"#8a92ff", transparent: true, opacity: 0.15, depthWrite: false})
+    const geometry = new THREE.SphereGeometry(radius)
+    scene.add(new THREE.Mesh(geometry,mat))
+    const points = geometry.getPoints(100*radius)
+    return [points, 0.02/radius, geometry]
+}
 
 
 
@@ -378,55 +385,94 @@ function render_el(number) {
     orbitals_list.clear();
     const n = number
     arrange_particles(number, elements[number].neutrons)
-    const orbitals_max = [
-        { name: '1s', max: 2 },
-        { name: '2s', max: 2 }, { name: '2p', max: 6 },
-        { name: '3s', max: 2 }, { name: '3p', max: 6 },
-        { name: '4s', max: 2 }, { name: '3d', max: 10 }, { name: '4p', max: 6 },
-        { name: '5s', max: 2 }, { name: '4d', max: 10 }, { name: '5p', max: 6 },
-        { name: '6s', max: 2 }, { name: '4f', max: 14 }, { name: '5d', max: 10 }, { name: '6p', max: 6 },
-        { name: '7s', max: 2 }, { name: '5f', max: 14 }, { name: '6d', max: 10 }, { name: '7p', max: 6 }
-    ];
-    for(const orb of orbitals_max) {
+    const conf = elements[number].config_raw.split(' ')
+    for (const orb of conf) {
+        let electrons_to_add = parseInt(orb.slice(2,orb.length))
         let size = 0
-        let create_orbital = () => {}
+        let create_orbital;
+        let electron_orientations = []
+        let local_orbitals = []
         let orientations = []
-        if(number > 0) {
-            if (orb.name[1] == 's') {
-                size = parseInt(orb.name[0]) * 10 + n*0.25 
-                orientations = ['y']
-                create_orbital = (size,orientation) => create_s_orbital(size,orientation);
-            }else if(orb.name[1]=='p') {
-                size = parseInt(orb.name[0]) * 10 + n*0.25 + 3
-                //if(orb.name[0] == '2') size = 40 + n*0.25
-                orientations = ['x','y','z']
-                create_orbital = (size,orientation) => create_p_orbital(size,orientation);
+        if (orb[1] == 's') {
+            size = parseInt(orb[0]) * 10 + n*0.25 
+            orientations = ['y']
+            create_orbital = (size,orientation) => create_s_orbital(size,orientation);
+        }else if(orb[1]=='p') {
+            size = parseInt(orb[0]) * 10 + n*0.25 + 3
+            orientations = ['x','y','z']
+            create_orbital = (size,orientation) => create_p_orbital(size,orientation);
+        }
+        for (const orient of orientations) {
+            if (electrons_to_add == 0) break;
+            const [points_array, speed, orbital] = create_orbital(size,orient)
+            const start_point = Math.random();
+            electrons.set(create_electron(), [points_array,start_point,speed,orb.slice(0,2)+ orient])
+            orbitals_list.set(orbital, orb.slice(0,2)+ orient)
+            electrons_to_add -= 1;
+            const local_orb = {
+                'points': points_array,
+                'start_point': start_point,
+                'speed':speed,
+                'name':orb.slice(0,2) + orient
             }
-            let local_orbitals = []
-            let electrons_to_add = Math.min(number,orb.max) 
-            for(const orient of orientations) {
-                if(electrons_to_add <=0) break;
-                const l = create_orbital(size,orient)
-                const [points_array, speed, orbital] = l 
-                l.push(orient)
-                const start_point = Math.random()
-                l.push(start_point)
-                electrons.set(create_electron(), [points_array,start_point,speed,orb.name + orient])
-                local_orbitals.push(l)
-                orbitals_list.set(orbital, orb.name+orient)
-                electrons_to_add -= 1
-                number -= 1
-                
-            }
-            for(const orbital of local_orbitals) {
-                if (electrons_to_add <= 0) break;
-                electrons.set(create_electron(), [orbital[0],(orbital[4]+0.5)%1,orbital[1],orb.name+orbital[3]])
-                number -=1
-                electrons_to_add -= 1
-            }
-            
+            local_orbitals.push(local_orb)
+        }
+        for (const orbital of local_orbitals) {
+            if (electrons_to_add ==0) break;
+            electrons.set(create_electron(), [orbital.points, (orbital.start_point+0.5)%1, orbital.speed, orbital.name])
+            electrons_to_add -= 1
         }
     }
+    
+    // const orbitals_max = [
+    //     { name: '1s', max: 2 },
+    //     { name: '2s', max: 2 }, { name: '2p', max: 6 },
+    //     { name: '3s', max: 2 }, { name: '3p', max: 6 },
+    //     { name: '4s', max: 2 }, { name: '3d', max: 10 }, { name: '4p', max: 6 },
+    //     { name: '5s', max: 2 }, { name: '4d', max: 10 }, { name: '5p', max: 6 },
+    //     { name: '6s', max: 2 }, { name: '4f', max: 14 }, { name: '5d', max: 10 }, { name: '6p', max: 6 },
+    //     { name: '7s', max: 2 }, { name: '5f', max: 14 }, { name: '6d', max: 10 }, { name: '7p', max: 6 }
+    // ];
+    // for(const orb of orbitals_max) {
+    //     let size = 0
+    //     let create_orbital = () => {}
+    //     let orientations = []
+    //     if(number > 0) {
+    //         if (orb.name[1] == 's') {
+    //             size = parseInt(orb.name[0]) * 10 + n*0.25 
+    //             orientations = ['y']
+    //             create_orbital = (size,orientation) => create_s_orbital(size,orientation);
+    //         }else if(orb.name[1]=='p') {
+    //             size = parseInt(orb.name[0]) * 10 + n*0.25 + 3
+    //             //if(orb.name[0] == '2') size = 40 + n*0.25
+    //             orientations = ['x','y','z']
+    //             create_orbital = (size,orientation) => create_p_orbital(size,orientation);
+    //         }
+    //         let local_orbitals = []
+    //         let electrons_to_add = Math.min(number,orb.max) 
+    //         for(const orient of orientations) {
+    //             if(electrons_to_add <=0) break;
+    //             const l = create_orbital(size,orient) //creating orbital
+    //             const [points_array, speed, orbital] = l  //creating l array to create second electrons
+    //             l.push(orient) // adding orbital orientation to l array
+    //             const start_point = Math.random()
+    //             l.push(start_point)
+    //             electrons.set(create_electron(), [points_array,start_point,speed,orb.name + orient]) //creating first electron
+    //             local_orbitals.push(l) 
+    //             orbitals_list.set(orbital, orb.name+orient) //adding to global orbitals list 
+    //             electrons_to_add -= 1 
+    //             number -= 1
+                
+    //         }
+    //         for(const orbital of local_orbitals) {
+    //             if (electrons_to_add <= 0) break;
+    //             electrons.set(create_electron(), [orbital[0],(orbital[4]+0.5)%1,orbital[1],orb.name+orbital[3]])
+    //             number -=1
+    //             electrons_to_add -= 1
+    //         }
+            
+    //     }
+    // }
 } 
 
 render_el(1)

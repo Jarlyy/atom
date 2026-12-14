@@ -128,5 +128,5 @@ export const elements = raw_elements.map((item) => {
         const electrons_count = orb.slice(2)
         return `<span class="orbital-clickable" data-orbital="${orb}">${orb_name}<sup>${electrons_count}</sup></span>`
     }).join('\n')
-    return {symbol:symbol, name: name, neutrons: neutrons, config:config}
+    return {symbol:symbol, name: name, neutrons: neutrons, config:config, config_raw:config_raw}
 })
