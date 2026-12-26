@@ -89,7 +89,7 @@ function create_s_orbital(radius = 2, axis = 'y') {
     const points_number = 32 * radius
     if(axis == 'x') {
         for(let point of curve_raw.getPoints(points_number)) {
-            points_rotated.push(new THREE.Vector3(0, point.y, point.x).applyEuler(random_rotation));
+            points_rotated.push(new THREE.Vector3(0, point.y, point.x))//.applyEuler(random_rotation));
         }
     }
     else if(axis =='z'){
@@ -234,6 +234,8 @@ function create_d_orbital(total_len, axis = 'xy') {
             point = new THREE.Vector3(x,0,y).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/4)
         }
         points.push(point)
+        
+    }
         const curve = new THREE.CatmullRomCurve3(points)
         const orbital_mat = new LineMaterial({ color: orbital_color, linewidth: orbital_width});
         const curve_points = curve.getSpacedPoints(100*total_len)
@@ -241,7 +243,7 @@ function create_d_orbital(total_len, axis = 'xy') {
         const orbital = new Line2(geometry, orbital_mat);
         scene.add(orbital);
         return [curve_points,speed,orbital]; 
-    }}
+    }
     else if (axis == 'z2') {
         speed = 0.02/total_len
         const width = Math.sqrt(total_len) * 1.8;
@@ -263,9 +265,9 @@ function create_d_orbital(total_len, axis = 'xy') {
         const line4 = new THREE.LineCurve3(new THREE.Vector3(0,0,0),points1[0])
         const curve_raw = new THREE.ArcCurve(0,0,total_len/2);
         const points_number = 32 * total_len
-        let cycrle_points = []
+        let circle_points = []
         for(let point of curve_raw.getPoints(points_number)) {
-            cirle_points.push(new THREE.Vector3(point.x, 0, point.y));
+            circle_points.push(new THREE.Vector3(point.x, 0, point.y));
         }
 
         //points= points1.concat(line1.getPoints(100)).concat(cycrle_points).concat(line2.getPoints(100)).concat(points2).concat(line3.getPoints(100)).concat(line4.getPoints(100))
@@ -279,7 +281,7 @@ function create_d_orbital(total_len, axis = 'xy') {
         const circle_geometry = new LineGeometry().setFromPoints(circle_points)
         const circle_orbital = new Line2(circle_geometry,orbital_mat)
         scene.add(circle_orbital)
-        return [curve_points,speed,orbital, cycrle_points,speed,circle_orbital];
+        return [curve_points,speed,orbital8, circle_points,speed,circle_orbital];
     }
 
 }
@@ -385,21 +387,14 @@ properties_wraper.addEventListener('click', (event) => {
         for(const l of orbitals_list) {
             const orb = l[0]
             const name = l[1]
-            if (l.length == 4) {
-                const orb1 = l[2]
-                const name1 = l[3]
-            }
+            
             if(name.slice(0,2)==orbital_name.slice(0,2)) {
                 orb.material.color.set(active_orbital_color);
-                if (l.length == 4) {
-                    orb1.material.color.set(active_orbital_color)
-                }
+                
             }
             else{
                 orb.material.color.set(inactive_orbital_color)
-                if (l.length == 4) {
-                    orb1.material.color.set(inactive_orbital_color)
-                }
+                
             }
         }
         for(const [electron,array] of electrons) {
@@ -407,9 +402,7 @@ properties_wraper.addEventListener('click', (event) => {
                 electron.material.color.set(active_electron_color)
                 electron.material.opacity = 1;
                 electron.material.needsUpdate = true;
-            }
-            else{
-                electron.material.color.set(inactive_electron_color)
+               electron.material.color.set(inactive_electron_color)
                 electron.material.opacity = 0.5
                 electron.material.needsUpdate = true;
             }
@@ -499,6 +492,10 @@ for(let el_index = 1; el_index < elements.length; el_index += 1) {
 function render_el(number) {
     selected_el = number
     electrons.clear();
+    scene.traverse((object) => {
+        if (object.geometry) object.geometry.dispose(); //clear the memory
+        if (object.material) object.material.dispose();
+    })
     scene.clear();
     orbitals_list.clear();
     const n = number
@@ -508,7 +505,6 @@ function render_el(number) {
         let electrons_to_add = parseInt(orb.slice(2,orb.length))
         let size = 0
         let create_orbital;
-        let electron_orientations = []
         let local_orbitals = []
         let orientations = []
         if (orb[1] == 's') {
@@ -530,10 +526,11 @@ function render_el(number) {
             const points_array = created_orbital[0]
             const speed = created_orbital[1]
             const orbital = created_orbital[2]
+            let points_array2, speed2, orbital2;
             if (orient == 'z2') {
-                const points_array2 = created_orbital[3]
-                const speed2 = created_orbital[4]
-                const orbital2 = created_orbital[5]
+                points_array2 = created_orbital[3]
+                speed2 = created_orbital[4]
+                orbital2 = created_orbital[5]
             }
             const start_point = Math.random();
             if (orient != 'z2') {
@@ -548,9 +545,20 @@ function render_el(number) {
             }
             local_orbitals.push(local_orb)}
             else {
+                orbitals_list.set(orbital, orb.slice(0,2) + orient)
+                orbitals_list.set(orbital2, orb.slice(0,2) + orient)
                 electrons.set(create_electron(), [points_array,start_point,speed,orb.slice(0,2)+ orient])
-                electrons.set(create_electron(), [points_array2,start_point,speed2,orb.slice(0,2)+ orient])
-                electrons_to_add -= 2;
+                electrons_to_add -= 1;
+                local_orbitals.push({
+                    'points': points_array2,
+                    'start_point':start_point,
+                    'speed':speed2,
+                    'name':orb.slice(0,2)+orient
+                });
+                if (electrons_to_add > 0) {
+                    electrons.set(create_electron(), [points_array2,start_point,speed2,orb.slice(0,2)+ orient])
+                    electrons_to_add -= 1;
+                }
             }
         }
         for (const orbital of local_orbitals) {
